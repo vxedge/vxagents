@@ -53,7 +53,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build
         # rust-toolchain.toml pins the compiler; rustup installs it on first use.
-        run: cargo build --release --locked -p vxprobe -p vxtraffic
+        run: cargo build --release --locked -p vxprobe -p vxtraffic -p vxcangw
       - name: Package
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -62,16 +62,17 @@ jobs:
           set -euo pipefail
           name="vxagents-${VERSION}-${TARGET}"
           mkdir -p "dist/$name"
-          install -m 0755 target/release/vxprobe target/release/vxtraffic "dist/$name/"
+          install -m 0755 target/release/vxprobe target/release/vxtraffic target/release/vxcangw "dist/$name/"
           cp LICENSE NOTICE "dist/$name/"
           cat > "dist/$name/README.txt" <<README
-          vxagents ${VERSION} (${TARGET}). Run ./vxprobe --version. Start a reflector with ./vxprobe reflect --listen 0.0.0.0:9800, measure with ./vxprobe send --target <host>:9800; ./vxtraffic --help for the load generator.
+          vxagents ${VERSION} (${TARGET}). Run ./vxprobe --version. Start a reflector with ./vxprobe reflect --listen 0.0.0.0:9800, measure with ./vxprobe send --target <host>:9800; ./vxtraffic --help for the load generator and ./vxcangw --help for the CAN FD gateway.
           See https://github.com/vxedge/vxagents.
           README
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           "dist/$name/vxprobe" --version
           "dist/$name/vxtraffic" --version
-          ldd "dist/$name/vxprobe" "dist/$name/vxtraffic"
+          "dist/$name/vxcangw" --version
+          ldd "dist/$name/vxprobe" "dist/$name/vxtraffic" "dist/$name/vxcangw"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: archive-${{ matrix.target }}
