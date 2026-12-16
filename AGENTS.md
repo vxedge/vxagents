@@ -10,6 +10,8 @@ jitter, packet loss per slice).
   loss), with a live Prometheus exporter.
 - `vxtraffic`: traffic generator backing `TrafficService` synthetic profiles (pps,
   bandwidth, payload).
+- `vxcangw`: the gateway of a CAN FD zone bus, with the test ECU and the round-trip probe. Unlike the others,
+  `run` and `echo` are payloads of container parts.
 - `vxagent-common`: shared packet codec, Prometheus text rendering and `/metrics` exporter.
 
 ## Rules

@@ -14,6 +14,7 @@ Lightweight Rust measurement agents for vxedge experiments: RTT/jitter/loss prob
 |---|---|
 | `vxprobe` | Paced UDP probes plus a reflector. Reports RTT percentiles, jitter and loss, and can serve live Prometheus metrics |
 | `vxtraffic` | Rate-accurate load generator backing `TrafficService` profiles (pps, bandwidth, payload) |
+| `vxcangw` | Gateway of a CAN FD zone bus: routes the listed frames, and no others, between a bus and IEEE 1722 ACF-CAN in UDP. Also the test ECU (`echo`) and the round-trip probe (`probe`) |
 | `vxagent-common` | Shared timestamping, histogram and exporter helpers |
 
 ## Quickstart
@@ -27,12 +28,21 @@ cargo test --workspace            # includes a loopback end-to-end probe test
 ./target/debug/vxprobe send --help
 ```
 
+The gateway's tests over a real `vxcan` bus run without root, in namespaces of their own. The commands are at the top
+of [`crates/vxcangw/tests/netns.rs`](crates/vxcangw/tests/netns.rs).
+
 ## What it measures
 
 vxprobe produces every latency, jitter and loss number in
 [`docs/RESULTS.md`](https://github.com/vxedge/docs/blob/main/RESULTS.md) (p50/p95/p99 per
 slice, 1000 pps × 60 s per point). Probes use userspace monotonic clocks; kernel timestamps
 (SO_TIMESTAMPING) are not supported today.
+
+`vxcangw probe` is a message-path test: it times a CAN request and its reply from the uplink side, through the gateway
+and the bus to an ECU and back. The request carries a sequence number and filler, so the ECU must run a program that
+copies them into its reply, as `vxcangw echo` does. Its numbers say nothing about how fast an ECU's software reacts. The
+bus is a Linux `vxcan` pair, which has no bit timing, arbitration, bus load or electrical faults, so its numbers are not
+those of a physical bus. No campaign has measured it yet.
 
 ## Links
 

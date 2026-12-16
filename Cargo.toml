@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/vxagent-common",
+    "crates/vxcangw",
     "crates/vxprobe",
     "crates/vxtraffic",
 ]
@@ -16,12 +17,16 @@ repository = "https://github.com/vxedge/vxagents"
 
 [workspace.dependencies]
 vxagent-common = { path = "crates/vxagent-common" }
+vxprobe = { path = "crates/vxprobe" }
 
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "signal", "io-util"] }
 clap = { version = "4", features = ["derive", "env"] }
 hdrhistogram = "7"
+nix = { version = "0.31", default-features = false, features = ["socket", "uio"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# SocketCAN sockets and filters only; its netlink and dump features are not used.
+socketcan = { version = "4", default-features = false }
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

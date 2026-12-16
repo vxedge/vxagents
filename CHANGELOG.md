@@ -6,6 +6,15 @@ All notable changes to this repo are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- `vxcangw`, the gateway of a CAN FD zone bus (`kind: can`, in build). `run` carries the CAN frames its routes list between a
+  SocketCAN interface and one UDP peer, as IEEE 1722-2016 ACF-CAN (NTSCF version 0, port 17220, one frame per packet), and
+  drops and counts every other frame. Frames cross unchanged, and it reopens its sockets when the interface is replaced.
+  `echo` is a test ECU, and `probe` measures round trips through the gateway at a fixed rate, and with
+  `--wait-s` counts nothing until the ECU first answers. Checked against Open1722.
+- `vxprobe::ProbeState` has `sending`, `sent`, `answered` and `expire`, so another probe can use its accounting.
+
 ### Security
 
 - `serde_json` 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659. `pin-project-lite` 0.2.19 and `serde` 1.0.230 replace

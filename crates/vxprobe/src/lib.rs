@@ -133,6 +133,43 @@ impl ProbeState {
         self.rtt_sum_ns.fetch_add(rtt_ns, Ordering::Relaxed);
     }
 
+    /// A probe with this sequence number is about to leave.
+    pub fn sending(&self, seq: u64) {
+        self.lock_pending().insert(seq, Instant::now());
+    }
+
+    /// Whether the probe announced with [`Self::sending`] left. One that did not is not counted.
+    pub fn sent(&self, seq: u64, left: bool) {
+        if left {
+            self.sent.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.lock_pending().remove(&seq);
+        }
+    }
+
+    /// An answer to `seq` arrived at `at`. False when nothing waits for it: a repeat, or one
+    /// already counted as lost.
+    pub fn answered(&self, seq: u64, at: Instant) -> bool {
+        let Some(sent_at) = self.lock_pending().remove(&seq) else {
+            return false;
+        };
+        self.record_rtt(at.duration_since(sent_at).as_nanos() as u64);
+        self.received.fetch_add(1, Ordering::Relaxed);
+        true
+    }
+
+    /// Count every probe unanswered for `timeout` as lost. Zero counts all that still wait.
+    pub fn expire(&self, timeout: Duration) {
+        let now = Instant::now();
+        let expired = {
+            let mut pending = self.lock_pending();
+            let before = pending.len();
+            pending.retain(|_, sent_at| now.duration_since(*sent_at) < timeout);
+            (before - pending.len()) as u64
+        };
+        self.lost.fetch_add(expired, Ordering::Relaxed);
+    }
+
     fn lock_pending(&self) -> std::sync::MutexGuard<'_, HashMap<u64, Instant>> {
         self.pending.lock().expect("pending lock poisoned")
     }
@@ -237,7 +274,8 @@ impl ProbeState {
     }
 }
 
-fn is_transient(e: &std::io::Error) -> bool {
+/// An error that one datagram's ICMP answer left on a connected socket: the next can still pass.
+pub fn is_transient(e: &std::io::Error) -> bool {
     use std::io::ErrorKind::{ConnectionRefused, HostUnreachable, NetworkUnreachable};
     matches!(
         e.kind(),
@@ -264,12 +302,8 @@ pub async fn run_sender(cfg: SendConfig, state: Arc<ProbeState>) -> std::io::Res
                 Err(_) => return,
             };
             let now = Instant::now();
-            if let Some(seq) = packet::decode(&buf[..n])
-                && let Some(sent_at) = recv_state.lock_pending().remove(&seq)
-            {
-                let rtt_ns = now.duration_since(sent_at).as_nanos() as u64;
-                recv_state.record_rtt(rtt_ns);
-                recv_state.received.fetch_add(1, Ordering::Relaxed);
+            if let Some(seq) = packet::decode(&buf[..n]) {
+                recv_state.answered(seq, now);
             }
         }
     });
@@ -281,16 +315,7 @@ pub async fn run_sender(cfg: SendConfig, state: Arc<ProbeState>) -> std::io::Res
         let mut tick = tokio::time::interval(Duration::from_millis(100));
         loop {
             tick.tick().await;
-            let now = Instant::now();
-            let expired = {
-                let mut pending = reap_state.lock_pending();
-                let before = pending.len();
-                pending.retain(|_, sent_at| now.duration_since(*sent_at) < timeout);
-                (before - pending.len()) as u64
-            };
-            if expired > 0 {
-                reap_state.lost.fetch_add(expired, Ordering::Relaxed);
-            }
+            reap_state.expire(timeout);
         }
     });
 
@@ -303,22 +328,16 @@ pub async fn run_sender(cfg: SendConfig, state: Arc<ProbeState>) -> std::io::Res
     for seq in 0..total {
         ticker.tick().await;
         packet::encode(seq, &mut buf);
-        state.lock_pending().insert(seq, Instant::now());
-        if sock.send(&buf).await.is_ok() {
-            state.sent.fetch_add(1, Ordering::Relaxed);
-        } else {
-            state.lock_pending().remove(&seq);
-        }
+        state.sending(seq);
+        let left = sock.send(&buf).await.is_ok();
+        state.sent(seq, left);
     }
 
     // Grace period for in-flight echoes, then a final reap of stragglers.
     tokio::time::sleep(cfg.timeout).await;
     receiver.abort();
     reaper.abort();
-    let stragglers = state.lock_pending().drain().count() as u64;
-    if stragglers > 0 {
-        state.lost.fetch_add(stragglers, Ordering::Relaxed);
-    }
+    state.expire(Duration::ZERO);
 
     Ok(state.summary())
 }
