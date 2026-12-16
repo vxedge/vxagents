@@ -6,6 +6,11 @@ All notable changes to this repo are documented here. Format follows
 
 ## [Unreleased]
 
+### Security
+
+- `serde_json` 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659. `pin-project-lite` 0.2.19 and `serde` 1.0.230 replace
+  yanked releases.
+
 ### Changed
 
 - vxedge is described as a virtual vehicle with environmental parity, for packaged, measured SDV experiments;
