@@ -676,7 +676,7 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vxagent-common"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "tokio",
  "tracing",
@@ -684,7 +684,7 @@ dependencies = [
 
 [[package]]
 name = "vxcangw"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "clap",
  "nix",
@@ -701,7 +701,7 @@ dependencies = [
 
 [[package]]
 name = "vxprobe"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "clap",
  "hdrhistogram",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "vxtraffic"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "clap",
  "serde",

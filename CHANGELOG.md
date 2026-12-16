@@ -6,6 +6,11 @@ All notable changes to this repo are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+`vxcangw` joins a CAN FD bus to the network for vxedge's CAN zone buses, and runs their test ECU and
+probe. Additive: `vxprobe` and `vxtraffic` flags, series and output are unchanged.
+
 ### Added
 
 - `vxcangw`, the gateway of a CAN FD zone bus (`kind: can`, in build). `run` carries the CAN frames its routes list between a
@@ -15,17 +20,17 @@ All notable changes to this repo are documented here. Format follows
   `--wait-s` counts nothing until the ECU first answers. Checked against Open1722.
 - `vxprobe::ProbeState` has `sending`, `sent`, `answered` and `expire`, so another probe can use its accounting.
 
-### Security
-
-- `serde_json` 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659. `pin-project-lite` 0.2.19 and `serde` 1.0.230 replace
-  yanked releases.
-
 ### Changed
 
 - vxedge is described as a virtual vehicle with environmental parity, for packaged, measured SDV experiments;
   5G slicing is one family of its measured cases. `README.md` and the `CITATION.cff` title use the
   wording registered in `docs/FACTS.md` (`project.summary`, `project.description`). No identifier, API or
   result changes.
+
+### Security
+
+- `serde_json` 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659. `pin-project-lite` 0.2.19 and `serde` 1.0.230 replace
+  yanked releases.
 
 ## [0.2.3] - 2026-11-12
 
